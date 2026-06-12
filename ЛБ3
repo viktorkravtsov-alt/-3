@@ -1,0 +1,175 @@
+#include <iostream> 
+#include <cmath> 
+#include <string> 
+#include <windows.h> 
+using namespace std; 
+// Базовий абстрактний клас "Фігура у просторі" 
+class Shape3D { 
+protected: 
+    string name; 
+public: 
+    Shape3D() : name("Shape3D") {} 
+    Shape3D(const string& n) : name(n) {} 
+    Shape3D(const Shape3D& other) : name(other.name) {} 
+  
+    virtual double volume() const = 0; // віртуальна функція - об'єм 
+  
+    string getName() const { return name; } 
+  
+    virtual void print() const { 
+        cout << name << ": об'єм = " << volume(); 
+    } 
+  
+    virtual ~Shape3D() {} 
+}; 
+  
+// Похідний клас - Куля 
+class Sphere : public Shape3D { 
+private: 
+    double radius; 
+public: 
+    Sphere() : Shape3D("Куля"), radius(0) {} 
+    Sphere(double r) : Shape3D("Куля"), radius(r) {} 
+    Sphere(const Sphere& other) : Shape3D(other), radius(other.radius) {} 
+  
+    double volume() const override { 
+        return (4.0 / 3.0) * M_PI * radius * radius * radius; 
+    } 
+  
+    void print() const override { 
+        cout << name << " (r=" << radius << "): об'єм = " << volume(); 
+    } 
+}; 
+  
+// Похідний клас - Прямокутний паралелепіпед 
+class Box : public Shape3D { 
+private: 
+    double a, b, c; 
+public: 
+    Box() : Shape3D("Паралелепіпед"), a(0), b(0), c(0) {} 
+    Box(double a_, double b_, double c_) : Shape3D("Паралелепіпед"), a(a_), b(b_), c(c_) {} 
+    Box(const Box& other) : Shape3D(other), a(other.a), b(other.b), c(other.c) {} 
+  
+    double volume() const override { 
+        return a * b * c; 
+    } 
+  
+    void print() const override { 
+        cout << name << " (" << a << "x" << b << "x" << c << "): об'єм = " << volume(); 
+    } 
+}; 
+  
+// Похідний клас - Конус 
+class Cone : public Shape3D { 
+private: 
+    double radius, height; 
+public: 
+    Cone() : Shape3D("Конус"), radius(0), height(0) {} 
+    Cone(double r, double h) : Shape3D("Конус"), radius(r), height(h) {} 
+    Cone(const Cone& other) : Shape3D(other), radius(other.radius), height(other.height) {} 
+  
+    double volume() const override { 
+        return (1.0 / 3.0) * M_PI * radius * radius * height; 
+    } 
+  
+    void print() const override { 
+        cout << name << " (r=" << radius << ", h=" << height << "): об'єм = " << volume(); 
+    } 
+}; 
+  
+// Похідний клас - Циліндр 
+class Cylinder : public Shape3D { 
+private: 
+    double radius, height; 
+public: 
+    Cylinder() : Shape3D("Циліндр"), radius(0), height(0) {} 
+    Cylinder(double r, double h) : Shape3D("Циліндр"), radius(r), height(h) {} 
+    Cylinder(const Cylinder& other) : Shape3D(other), radius(other.radius), height(other.height) {} 
+  
+    double volume() const override { 
+        return M_PI * radius * radius * height; 
+    } 
+  
+    void print() const override { 
+        cout << name << " (r=" << radius << ", h=" << height << "): об'єм = " << volume(); 
+    } 
+}; 
+  
+// Клас-контейнер 
+class ShapeContainer { 
+private: 
+    Shape3D** items; 
+    int count; 
+    int capacity; 
+public: 
+    ShapeContainer() : items(nullptr), count(0), capacity(0) {} 
+  
+    void add(Shape3D* shape) { 
+        if (count == capacity) { 
+            int newCapacity = (capacity == 0) ? 4 : capacity * 2; 
+            Shape3D** newItems = new Shape3D*[newCapacity]; 
+            for (int i = 0; i < count; i++) 
+                newItems[i] = items[i]; 
+            delete[] items; 
+            items = newItems; 
+            capacity = newCapacity; 
+        } 
+        items[count++] = shape; 
+    } 
+  
+    // Поліморфна обробка - вивід всіх фігур 
+    void printAll() const { 
+        for (int i = 0; i < count; i++) { 
+            cout << i + 1 << ") "; 
+            items[i]->print(); 
+            cout << endl; 
+        } 
+    } 
+  
+    // Ключова функціональність - фігура з найменшим об'ємом 
+    Shape3D* findMinVolume() const { 
+        if (count == 0) return nullptr; 
+        Shape3D* minShape = items[0]; 
+        for (int i = 1; i < count; i++) { 
+            if (items[i]->volume() < minShape->volume()) 
+                minShape = items[i]; 
+        } 
+        return minShape; 
+    } 
+  
+    ~ShapeContainer() { 
+        for (int i = 0; i < count; i++) 
+            delete items[i]; 
+        delete[] items; 
+    } 
+}; 
+  
+int main() {  
+    SetConsoleOutputCP(CP_UTF8); 
+    SetConsoleCP(CP_UTF8); 
+    ShapeContainer container; 
+  
+    container.add(new Sphere(3.0)); 
+    container.add(new Box(2.0, 3.0, 4.0)); 
+    container.add(new Cone(2.0, 5.0)); 
+    container.add(new Cylinder(1.5, 4.0)); 
+    container.add(new Sphere(1.0)); 
+  
+    cout << "Список фігур у контейнері:" << endl; 
+    container.printAll(); 
+  
+cout << endl << "Демонстрація поліморфізму через посилання:" << endl; 
+Sphere sphere(2.0); 
+Box box(1.0, 1.0, 1.0); 
+Shape3D& ref1 = sphere; 
+Shape3D& ref2 = box; 
+ref1.print(); cout << endl; 
+ref2.print(); cout << endl; 
+Shape3D* minShape = container.findMinVolume(); 
+cout << endl << "Фігура з найменшим об'ємом: "; 
+if (minShape) { 
+minShape->print(); 
+cout << endl; 
+} 
+return 0; 
+} 
